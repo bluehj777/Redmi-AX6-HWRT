@@ -1,0 +1,48 @@
+# =========================================================
+# 配置文件：IPQ807X-WIFI-YES.txt（红米 AX6 / Redmi AX6 硬件平台配置）
+# 作用说明：锁定高通 IPQ8071A 平台与 redmi_ax6-stock（兼容三分区合并 118MB 大分区及改版 Web U-Boot），
+#           完整保留双频 WiFi 6 + NSS 无线/有线硬件卸载 + PPE QoS，并剔除平台默认的无用 USB/PCIe/外置磁盘组件
+# =========================================================
+
+# 1. 目标架构与子平台（Qualcomm Atheros 802.11ax WiSoC -> IPQ807x）
+CONFIG_TARGET_qualcommax=y
+CONFIG_TARGET_qualcommax_ipq807x=y
+
+# 2. 目标路由器设备型号（严格锁定 redmi_ax6-stock，清空 KERNEL_SIZE 匹配改版 U-Boot 118MB rootfs 大分区）
+# 严禁开启 redmi_ax6（OpenWrt 独立 ubi_kernel 分离布局，与三分区合并 mibib 不兼容）
+CONFIG_TARGET_DEVICE_qualcommax_ipq807x_DEVICE_redmi_ax6-stock=y
+
+# 3. 高通 IPQ8071A 片内 AHB 双频 WiFi 6 驱动、射频校准文件、NSS 无线/有线卸载与 WPA3/802.11kvr 支持
+CONFIG_PACKAGE_kmod-ath11k=y
+CONFIG_PACKAGE_kmod-ath11k-ahb=y
+CONFIG_ATH11K_NSS_WIFI=y
+CONFIG_PACKAGE_ath11k-firmware-ipq8074-ddwrt=y
+CONFIG_PACKAGE_ipq-wifi-redmi_ax6=y
+CONFIG_PACKAGE_kmod-nss-wifi-drv=y
+CONFIG_PACKAGE_wpad-openssl=y
+CONFIG_PACKAGE_qca-ppe-qos=y
+CONFIG_PACKAGE_luci-app-qca-ppe-qos=y
+
+# 4. 剔除红米 AX6 硬件未使用的 PCIe 无线与 MHI 总线模块（AX6 双频射频纯走片内 AHB 总线）
+CONFIG_PACKAGE_kmod-ath11k-pci=n
+
+# 5. 覆盖剔除高通 qualcommax 平台 DEFAULT_PACKAGES 默认强拉的 USB 与外置磁盘自动挂载组件
+# 说明：红米 AX6 无物理 USB 接口，片载 NAND 采用 SquashFS + UBIFS，剔除以节省闪存与常驻内存
+CONFIG_PACKAGE_automount=n
+CONFIG_PACKAGE_block-mount=n
+CONFIG_PACKAGE_e2fsprogs=n
+CONFIG_PACKAGE_f2fs-tools=n
+CONFIG_PACKAGE_losetup=n
+CONFIG_PACKAGE_kmod-fs-ext4=n
+CONFIG_PACKAGE_kmod-fs-f2fs=n
+CONFIG_PACKAGE_kmod-fs-exfat=n
+CONFIG_PACKAGE_kmod-fs-ntfs=n
+CONFIG_PACKAGE_kmod-fs-vfat=n
+CONFIG_PACKAGE_kmod-usb-core=n
+CONFIG_PACKAGE_kmod-usb3=n
+CONFIG_PACKAGE_kmod-usb-dwc3=n
+CONFIG_PACKAGE_kmod-usb-dwc3-qcom=n
+CONFIG_PACKAGE_kmod-usb-serial-qualcomm=n
+CONFIG_PACKAGE_kmod-usb-storage=n
+CONFIG_PACKAGE_kmod-usb-storage-extras=n
+CONFIG_PACKAGE_kmod-usb-storage-uas=n
