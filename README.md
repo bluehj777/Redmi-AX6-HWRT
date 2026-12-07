@@ -33,7 +33,7 @@
   - 采用 Argon `openwrt-25.12` 原生蓝紫主题（空白登录背景），区分登录页精简页脚与后台右下角编译日期 + Lua 兼容状态标识
   - 将 **「重启」提级至左侧一级主菜单（「退出」正上方，醒目红色图标）**；统一服务菜单命名（`frp Client` / `frp 客户端`、`WOL Ultra` / `网络唤醒`、`natmapt` 归入「服务」）
 - **关键服务调优**：
-  - **Tailscale 防断流保护**：底层默认注入 `TS_DEBUG_DISABLE_SRC_VALID_MARK=1`，防止 Tailscale 篡改 `src_valid_mark` 导致局域网科学上网分流失效（`tailscale#19860`）
+  - **Tailscale 防断流保护**：底层默认注入 `TS_DEBUG_DISABLE_SRC_VALID_MARK=1` 防止篡改 `src_valid_mark`（`tailscale#19860`），同时默认勾选禁用防火墙配置（`disable_fw_config='1'` / `--netfilter-mode=off`），避免大内网 CGNAT（`100.64.0.0/10`）环境下拦截路由器本机透明代理流量
   - **UPnP 双场景自适应**：默认开启 UPnP IGD & PCP/NAT-PMP，上下行速率置 `0` 动态读取真实 WAN 速率，兼顾公网与大内网拨号
   - **安全与细节**：网页终端 `ttyd` 默认关闭（按需网页勾选即开）；默认取消 DNS 重绑定保护；网络诊断默认地址改为 `www.baidu.com`；HomeProxy 连通性检测精简为百度与 Google；修复 DDNS 日志框滚动
 
