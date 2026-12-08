@@ -11,7 +11,7 @@
 - **上游源码**：`https://github.com/VIKINGYFY/immortalwrt.git`（`owrt` 分支，Linux `6.18` 内核 + OpenSSL `3.5.x` + 纯血 `firewall4 / nftables`）
 - **分区与刷机目标锁定（`redmi_ax6-stock`）**：
   - 严格锁定 `CONFIG_TARGET_DEVICE_qualcommax_ipq807x_DEVICE_redmi_ax6-stock=y`，完美匹配刷入三分区合并 `redmi-ax6-mibib.bin`（`mtd9 "rootfs"` = `118 MB`）及改版 Web U-Boot 的机器
-  - 内置 **`platform.sh` 合并大分区在线升级防呆补丁**：自动检测 `rootfs_1` 是否存在，杜绝因残留 `flag_boot_rootfs=1` 误刷不存在分区导致在线升级失败，打通改版 U-Boot Web 直刷与 LuCI 后台在线直刷 `*-squashfs-sysupgrade.bin` 双通道
+  - 内置 **`platform.sh` 合并大分区在线升级防呆补丁**：自动检测 `rootfs_1` 是否存在，杜绝因残留 `flag_boot_rootfs=1` 误刷不存在分区导致在线升级失败，打通改版 U-Boot Web 直刷 `*-factory.ubi` 与 LuCI/SSH 在线直刷 `*-sysupgrade.bin` 双通道
 - **满血双频 WiFi 6 与硬件加速**：
   - **无线射频与硬件卸载**：完整保留片内 AHB `ath11k` + `ipq-wifi-redmi_ax6` + `kmod-nss-wifi-drv`（默认启动 NSS `12.5` 固件卸载无线与转发数据面）+ `wpad-openssl`（支持 WPA3 与 `802.11k/v/r` 无缝漫游）
   - **有线加速与 NAT**：原生 **Qualcomm PPE 硬件流量卸载** + `luci-app-qca-ppe-qos` 硬件队列管理 + **SONiC FullCone NAT**（原生挂载 `nftables`）+ **TCP BBR** 拥塞控制
@@ -55,9 +55,13 @@
 
 ## 四、 刷机与日常使用注意事项
 
-1. **固件选择**：改版 Web U-Boot 直刷或 LuCI 在线升级统一刷入 **`*-redmi-ax6-stock-squashfs-sysupgrade.bin`**。
+1. **固件文件分工（切勿混刷）**：
+   - **改版 Web U-Boot 网页刷机（`192.168.1.1`）**：刷入 **`*-redmi-ax6-stock-squashfs-factory.ubi`**；
+   - **系统内升级（LuCI 网页「备份与升级」/ SSH `sysupgrade` 命令）**：刷入 **`*-redmi-ax6-stock-squashfs-sysupgrade.bin`**。
 2. **老版本固件远程 / 在线升级前排雷**：若从早期未打防呆补丁的老固件通过 `sysupgrade` 升入本固件，升级前请务必在 SSH 先执行 `fw_setenv flag_boot_rootfs 0 && fw_setenv flag_last_success 0`，确保老固件升级脚本写入 `mtd9 "rootfs"`；跨大版本内核（如 `6.12 -> 6.18`）请勿全量保留旧 `/etc`，建议使用 `-n` 全新配置或 `-f` 仅导入最小拨号/SSH/DDNS/Tailscale 保活配置。
-3. **切勿禁用 `nss-wifi` 启动项**：本分支下 `ath11k_ahb` 由 `/etc/init.d/nss-wifi` 在拉起 NSS 固件后按序加载，禁用该启动项会导致重启后无线网卡不加载。
+3. **切勿禁用 `nss-wifi` 启动项，且刚开机前 2 分钟内勿立刻重启**：
+   - 本分支下 `ath11k_ahb` 由 `/etc/init.d/nss-wifi` 在拉起 NSS 固件后按序加载，禁用该启动项会导致重启后无线网卡不加载；
+   - 上游 `nss-wifi` 内置 120 秒防死机熔断保护：每次开机前 2 分钟内若再次软重启或断电，会残留 `/etc/nss-wifi.pending` 并在下次开机跳过无线 NSS 卸载（表现为「状态 -> 概览」WiFi 上网时 `NSS: 0/2048` 始终不变，且系统日志提示 `offload skipped`）。若误触发，执行 **`rm -f /etc/nss-wifi.pending && reboot`** 并等待开机满 2 分钟即可恢复满血卸载。
 4. **开启 5GHz 满血 `160MHz` 建议**：首次开机默认 `HE80` + `auto` 信道以确保最佳兼容性并避开 DFS 雷达静默检测；进入后台后可将 5GHz 设为 **`HE160` + 固定 `36 / 40 / 44 / 48` 信道** 跑满 2402 Mbps 协商速率。
 5. **802.11s 无线 Mesh 说明**：默认加载高性能 NSS `12.5` 固件；若需组建 `802.11s` 无线 Mesh，可执行 `uci set nss-wifi.general.firmware='11.4'; uci commit nss-wifi; reboot` 切换至 `11.4` 固件线。
 
